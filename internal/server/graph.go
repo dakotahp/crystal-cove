@@ -118,44 +118,103 @@ type OrphanList struct {
 	NextOffset   int      `json:"next_offset" jsonschema:"offset of the next page; -1 when this is the last page"`
 }
 
+type linkCounts struct {
+	paths    []string
+	outgoing map[string]int
+	incoming map[string]int
+	scanned  int
+}
+
+func countLinks(v *vault.Vault) (*linkCounts, error) {
+	resolver, err := resolverFor(v)
+	if err != nil {
+		return nil, err
+	}
+	c := &linkCounts{outgoing: map[string]int{}, incoming: map[string]int{}}
+	c.scanned, err = eachNote(v, func(path string, n *notes.Note) error {
+		c.paths = append(c.paths, path)
+		targets := map[string]bool{}
+		for _, link := range n.Links() {
+			if target, ok := resolver.Resolve(link.Target, path); ok && target != path {
+				targets[target] = true
+			}
+		}
+		c.outgoing[path] = len(targets)
+		for target := range targets {
+			c.incoming[target]++
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return c, nil
+}
+
 func (s *Server) orphans(_ context.Context, _ *mcp.CallToolRequest, in orphansInput) (*mcp.CallToolResult, *OrphanList, error) {
 	v, err := s.vault(in.Vault)
 	if err != nil {
 		return nil, nil, err
 	}
-	resolver, err := resolverFor(v)
+	c, err := countLinks(v)
 	if err != nil {
 		return nil, nil, err
 	}
-	linkedTo := map[string]bool{}
-	outgoing := map[string]int{}
-	var paths []string
-	scanned, err := eachNote(v, func(path string, n *notes.Note) error {
-		paths = append(paths, path)
-		targets := map[string]bool{}
-		for _, link := range n.Links() {
-			if target, ok := resolver.Resolve(link.Target, path); ok && target != path {
-				targets[target] = true
-				linkedTo[target] = true
-			}
-		}
-		outgoing[path] = len(targets)
-		return nil
-	})
-	if err != nil {
-		return nil, nil, err
-	}
-
 	found := []Orphan{}
-	for _, path := range paths {
-		if linkedTo[path] || !in.includes(path) || (in.Unlinked && outgoing[path] > 0) {
+	for _, path := range c.paths {
+		if c.incoming[path] > 0 || !in.includes(path) || (in.Unlinked && c.outgoing[path] > 0) {
 			continue
 		}
-		found = append(found, Orphan{Path: path, OutgoingLinks: outgoing[path]})
+		found = append(found, Orphan{Path: path, OutgoingLinks: c.outgoing[path]})
 	}
 	page, next, err := pageOf(found, in.Offset, in.Limit, DefaultListLimit)
 	if err != nil {
 		return nil, nil, err
 	}
-	return nil, &OrphanList{Notes: page, NotesScanned: scanned, Total: len(found), NextOffset: next}, nil
+	return nil, &OrphanList{Notes: page, NotesScanned: c.scanned, Total: len(found), NextOffset: next}, nil
+}
+
+type deadEndsInput struct {
+	Vault string `json:"vault,omitempty" jsonschema:"the vault to scan; optional when the server holds one vault"`
+	folderFilter
+	Offset int `json:"offset,omitempty" jsonschema:"note to start from; use next_offset from the previous page"`
+	Limit  int `json:"limit,omitempty" jsonschema:"maximum notes to return (default 200, max 1000)"`
+}
+
+// DeadEnd is a note that links to no other file.
+type DeadEnd struct {
+	Path string `json:"path"`
+	// IncomingLinks counts the notes that link to this note, itself excluded.
+	IncomingLinks int `json:"incoming_links"`
+}
+
+// DeadEndList is the outcome of dead_ends.
+type DeadEndList struct {
+	Notes        []DeadEnd `json:"notes"`
+	NotesScanned int       `json:"notes_scanned"`
+	Total        int       `json:"total" jsonschema:"dead-end notes across every page"`
+	NextOffset   int       `json:"next_offset" jsonschema:"offset of the next page; -1 when this is the last page"`
+}
+
+func (s *Server) deadEnds(_ context.Context, _ *mcp.CallToolRequest, in deadEndsInput) (*mcp.CallToolResult, *DeadEndList, error) {
+	v, err := s.vault(in.Vault)
+	if err != nil {
+		return nil, nil, err
+	}
+	c, err := countLinks(v)
+	if err != nil {
+		return nil, nil, err
+	}
+	found := []DeadEnd{}
+	for _, path := range c.paths {
+		if c.outgoing[path] > 0 || !in.includes(path) {
+			continue
+		}
+		found = append(found, DeadEnd{Path: path, IncomingLinks: c.incoming[path]})
+	}
+	page, next, err := pageOf(found, in.Offset, in.Limit, DefaultListLimit)
+	if err != nil {
+		return nil, nil, err
+	}
+	return nil, &DeadEndList{Notes: page, NotesScanned: c.scanned, Total: len(found), NextOffset: next}, nil
 }

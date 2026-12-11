@@ -24,6 +24,7 @@ A call on a note that does not exist fails with `not_found: no note at "<path>" 
 | `find_notes` | Query by metadata instead of text: notes carrying all the given `tags`, and/or a field named by `frontmatter_key`, with `frontmatter_value` optional so a key alone finds every note that has it. There is no free-text `query`; that is `grep_notes` (or `search_notes` with semantic search on). Pages at 50 notes (`limit` up to 1,000) with `offset`/`next_offset`, and reports the `total` matches. |
 | `get_links` | The wikilinks a note points at, each resolved to the note it names, or flagged unresolved when that note does not exist yet. Headings, aliases and embeds are kept. |
 | `get_backlinks` | The notes that link to a note, with the links they use. |
+| `dead_ends` | Notes that link to no other file, each with `incoming_links`: how many notes link to it. A link to a missing file or to the note itself does not count. `folders` and `exclude_folders` choose which notes are reported; links from every note still count. Pages at 200 notes (`limit` up to 1,000) with `offset`/`next_offset`, and reports the `total`. |
 | `get_frontmatter` | One note's frontmatter fields and tags, without its body. Dates come back as written (`2026-06-06`), so writing one back leaves the file unchanged. |
 | `update_frontmatter` | Add, replace or delete frontmatter fields. Untouched fields keep their value and order, and the body is unchanged. |
 | `create_note` | Create a new note; fails if it already exists. |
