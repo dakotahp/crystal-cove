@@ -225,6 +225,32 @@ func TestLoadTimezone(t *testing.T) {
 	}
 }
 
+func TestLoadTimezoneFallsBackToTZ(t *testing.T) {
+	m := validEnv()
+	m["TZ"] = ":America/Los_Angeles"
+	cfg, err := Load(env(m), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Timezone.String() != "America/Los_Angeles" {
+		t.Errorf("Timezone = %v, want America/Los_Angeles from TZ", cfg.Timezone)
+	}
+
+	m["MCP_TIMEZONE"] = "Europe/Berlin"
+	if cfg, err = Load(env(m), rand.Reader); err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Timezone.String() != "Europe/Berlin" {
+		t.Errorf("Timezone = %v, want MCP_TIMEZONE to win over TZ", cfg.Timezone)
+	}
+
+	delete(m, "MCP_TIMEZONE")
+	m["TZ"] = "Nowhere/Special"
+	if _, err := Load(env(m), rand.Reader); err == nil || !strings.Contains(err.Error(), "TZ must be") {
+		t.Errorf("err = %v, want an error naming TZ", err)
+	}
+}
+
 func TestLoadRejectsShortAuthToken(t *testing.T) {
 	m := validEnv()
 	m["MCP_AUTH_TOKEN"] = "change-me"

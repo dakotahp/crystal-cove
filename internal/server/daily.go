@@ -17,8 +17,9 @@ import (
 )
 
 type dailyNoteInput struct {
-	Vault string `json:"vault,omitempty" jsonschema:"name of the vault; optional when the server holds one vault"`
-	Date  string `json:"date,omitempty" jsonschema:"which day's note: YYYY-MM-DD, today, yesterday or tomorrow; defaults to today in the server's time zone"`
+	Vault    string `json:"vault,omitempty" jsonschema:"name of the vault; optional when the server holds one vault"`
+	Date     string `json:"date,omitempty" jsonschema:"which day's note: YYYY-MM-DD, today, yesterday or tomorrow; defaults to today in timezone"`
+	Timezone string `json:"timezone,omitempty" jsonschema:"time zone that decides which day is today, as an IANA name such as America/Los_Angeles; defaults to the server's time zone"`
 }
 
 type dailyNotePathOutput struct {
@@ -27,9 +28,10 @@ type dailyNotePathOutput struct {
 }
 
 type readDailyNoteInput struct {
-	Vault  string `json:"vault,omitempty" jsonschema:"name of the vault; optional when the server holds one vault"`
-	Date   string `json:"date,omitempty" jsonschema:"which day's note: YYYY-MM-DD, today, yesterday or tomorrow; defaults to today in the server's time zone"`
-	Offset int    `json:"offset,omitempty" jsonschema:"character offset to start reading from; use next_offset from a previous truncated read"`
+	Vault    string `json:"vault,omitempty" jsonschema:"name of the vault; optional when the server holds one vault"`
+	Date     string `json:"date,omitempty" jsonschema:"which day's note: YYYY-MM-DD, today, yesterday or tomorrow; defaults to today in timezone"`
+	Timezone string `json:"timezone,omitempty" jsonschema:"time zone that decides which day is today, as an IANA name such as America/Los_Angeles; defaults to the server's time zone"`
+	Offset   int    `json:"offset,omitempty" jsonschema:"character offset to start reading from; use next_offset from a previous truncated read"`
 }
 
 type readDailyNoteOutput struct {
@@ -39,10 +41,11 @@ type readDailyNoteOutput struct {
 }
 
 type writeDailyNoteInput struct {
-	Vault   string `json:"vault,omitempty" jsonschema:"name of the vault; optional when the server holds one vault"`
-	Date    string `json:"date,omitempty" jsonschema:"which day's note: YYYY-MM-DD, today, yesterday or tomorrow; defaults to today in the server's time zone"`
-	Content string `json:"content" jsonschema:"markdown content"`
-	Inline  bool   `json:"inline,omitempty" jsonschema:"join content to the line it lands next to instead of giving it its own line"`
+	Vault    string `json:"vault,omitempty" jsonschema:"name of the vault; optional when the server holds one vault"`
+	Date     string `json:"date,omitempty" jsonschema:"which day's note: YYYY-MM-DD, today, yesterday or tomorrow; defaults to today in timezone"`
+	Timezone string `json:"timezone,omitempty" jsonschema:"time zone that decides which day is today, as an IANA name such as America/Los_Angeles; defaults to the server's time zone"`
+	Content  string `json:"content" jsonschema:"markdown content"`
+	Inline   bool   `json:"inline,omitempty" jsonschema:"join content to the line it lands next to instead of giving it its own line"`
 }
 
 type writeDailyNoteOutput struct {
@@ -59,10 +62,16 @@ type dailyNote struct {
 	path     string
 }
 
-func (s *Server) dailyNote(vaultName, date string, check func(string) error) (*dailyNote, error) {
+func (s *Server) dailyNote(vaultName, date, timezone string, check func(string) error) (*dailyNote, error) {
 	v, err := s.vault(vaultName)
 	if err != nil {
 		return nil, err
+	}
+	loc := s.timezone
+	if name := strings.TrimSpace(timezone); name != "" {
+		if loc, err = time.LoadLocation(name); err != nil {
+			return nil, fmt.Errorf("timezone %q is not an IANA time zone name such as America/Los_Angeles or Europe/Berlin", name)
+		}
 	}
 	data, err := v.ReadAll(daily.SettingsFile)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
@@ -72,7 +81,7 @@ func (s *Server) dailyNote(vaultName, date string, check func(string) error) (*d
 	if err != nil {
 		return nil, err
 	}
-	day, err := daily.Day(date, s.now(), s.timezone)
+	day, err := daily.Day(date, s.now(), loc)
 	if err != nil {
 		return nil, err
 	}
@@ -105,7 +114,7 @@ func (n *dailyNote) initial() ([]byte, error) {
 }
 
 func (s *Server) dailyNotePath(_ context.Context, _ *mcp.CallToolRequest, in dailyNoteInput) (*mcp.CallToolResult, dailyNotePathOutput, error) {
-	n, err := s.dailyNote(in.Vault, in.Date, requireNote)
+	n, err := s.dailyNote(in.Vault, in.Date, in.Timezone, requireNote)
 	if err != nil {
 		return nil, dailyNotePathOutput{}, err
 	}
@@ -117,7 +126,7 @@ func (s *Server) dailyNotePath(_ context.Context, _ *mcp.CallToolRequest, in dai
 }
 
 func (s *Server) readDailyNote(_ context.Context, _ *mcp.CallToolRequest, in readDailyNoteInput) (*mcp.CallToolResult, *readDailyNoteOutput, error) {
-	n, err := s.dailyNote(in.Vault, in.Date, requireNote)
+	n, err := s.dailyNote(in.Vault, in.Date, in.Timezone, requireNote)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -151,7 +160,7 @@ func (s *Server) prependDailyNote(_ context.Context, _ *mcp.CallToolRequest, in 
 }
 
 func (s *Server) writeDailyNote(in writeDailyNoteInput, change func([]byte) ([]byte, error)) (*mcp.CallToolResult, writeDailyNoteOutput, error) {
-	n, err := s.dailyNote(in.Vault, in.Date, requireWritableNote)
+	n, err := s.dailyNote(in.Vault, in.Date, in.Timezone, requireWritableNote)
 	if err != nil {
 		return nil, writeDailyNoteOutput{}, err
 	}

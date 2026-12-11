@@ -47,12 +47,21 @@ The daily note tools match the `daily:path`, `daily:read`, `daily:append` and
 `daily:prepend` commands of the Obsidian CLI. They find the note the way
 Obsidian's Daily notes core plugin does, from its settings in
 `.obsidian/daily-notes.json`: the folder, the date format of the name, and the
-template. Obsidian Sync carries that file by default, as core plugin settings.
-A vault without it uses Obsidian's defaults: the vault root and `YYYY-MM-DD`.
+template. A vault without it uses Obsidian's defaults: the vault root and
+`YYYY-MM-DD`.
+
+The server turns on syncing of core plugin settings when it connects a vault,
+because the headless client syncs no settings at all unless told to. The file
+still arrives only if one of your devices uploads it: in Obsidian, open
+**Settings → Sync** and turn on **Core plugin settings** under vault
+configuration sync on a device that has your Daily notes settings.
 
 - Every tool takes an optional `date`: `YYYY-MM-DD`, `today`, `yesterday` or
-  `tomorrow`. Without it, the tools use today in the server's time zone,
-  `MCP_TIMEZONE` (default UTC).
+  `tomorrow`. Without it, the tools use today.
+- Every tool takes an optional `timezone`, such as `America/Los_Angeles`, that
+  decides which day is today. Without it, the tools use `MCP_TIMEZONE`, then
+  the container's `TZ`, then UTC. Late in an evening west of UTC, the UTC day
+  is already tomorrow, so set one of these.
 - A new note starts from the template, with `{{title}}`, `{{date}}` and
   `{{time}}` filled in for that day. A format after a colon works too, such as
   `{{date:dddd}}`. Other template syntax, such as the Templater plugin's,

@@ -125,8 +125,10 @@ func TestSetupVaults(t *testing.T) {
 	want := []string{
 		"sync-setup --vault Work --path " + b.VaultPath(b.cfg.Vaults[0]) +
 			" --device-name test-device --password vault-pw",
+		"sync-config --path " + b.VaultPath(b.cfg.Vaults[0]) + " --configs core-plugin-data",
 		"sync-setup --vault Personal --path " + b.VaultPath(b.cfg.Vaults[1]) +
 			" --device-name test-device",
+		"sync-config --path " + b.VaultPath(b.cfg.Vaults[1]) + " --configs core-plugin-data",
 	}
 	if !slices.Equal(calls, want) {
 		t.Errorf("calls = %q, want %q", calls, want)
@@ -146,6 +148,17 @@ func TestSetupVaultsFailsFast(t *testing.T) {
 	}
 	if calls := loggedCalls(t, argsLog); len(calls) != 1 {
 		t.Errorf("expected fail-fast after first vault, got calls %q", calls)
+	}
+}
+
+func TestSetupVaultsSyncConfigFailure(t *testing.T) {
+	b, argsLog := newTestBootstrapper(t, `case "$1" in sync-config) echo bad option; exit 1;; esac`)
+	err := b.SetupVaults(context.Background())
+	if err == nil || !strings.Contains(err.Error(), `ob sync-config failed for vault "Work"`) {
+		t.Fatalf("err = %v", err)
+	}
+	if calls := loggedCalls(t, argsLog); len(calls) != 2 {
+		t.Errorf("expected stop after the first vault's sync-config, got calls %q", calls)
 	}
 }
 

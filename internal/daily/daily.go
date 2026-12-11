@@ -13,7 +13,8 @@ import (
 )
 
 // SettingsFile is where the Daily notes plugin keeps its settings. Obsidian
-// Sync carries it by default, as core plugin settings.
+// Sync carries it only as core plugin settings: when no device syncs those,
+// the server never gets it and falls back to Obsidian's defaults.
 const SettingsFile = ".obsidian/daily-notes.json"
 
 // DefaultFormat is the note name format Obsidian uses when none is set.
