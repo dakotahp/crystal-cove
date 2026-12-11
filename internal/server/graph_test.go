@@ -143,9 +143,81 @@ func TestOrphansCountLinksFromExcludedFolders(t *testing.T) {
 	}
 }
 
+func deadEndPaths(list *DeadEndList) []string {
+	out := []string{}
+	for _, n := range list.Notes {
+		out = append(out, n.Path)
+	}
+	return out
+}
+
+func TestDeadEndsAreNotesThatLinkToNothing(t *testing.T) {
+	s, _ := metaServer(t, map[string]string{
+		"hub.md":    "[[leaf]] and [[other]]\n",
+		"other.md":  "[[leaf]] again [[leaf]]\n",
+		"leaf.md":   "body\n",
+		"self.md":   "only [[self]]\n",
+		"broken.md": "[[Nowhere]]\n",
+		"embed.md":  "![[pic.png]]\n",
+		"fm.md":     "---\nup: \"[[hub]]\"\n---\nbody\n",
+		"code.md":   "```\n[[hub]]\n```\n",
+		"pic.png":   "png",
+	})
+
+	_, res, err := s.deadEnds(context.Background(), &mcp.CallToolRequest{}, deadEndsInput{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"broken.md", "code.md", "leaf.md", "self.md"}; !slices.Equal(deadEndPaths(res), want) {
+		t.Errorf("dead ends = %q, want %q", deadEndPaths(res), want)
+	}
+	if got := res.Notes[2].IncomingLinks; got != 2 {
+		t.Errorf("leaf incoming = %d, want 2: each linking note counts once", got)
+	}
+	if got := res.Notes[3].IncomingLinks; got != 0 {
+		t.Errorf("self incoming = %d, want 0: a self-link does not count", got)
+	}
+	if res.Total != 4 || res.NextOffset != -1 || res.NotesScanned != 8 {
+		t.Errorf("total = %d, next = %d, scanned = %d", res.Total, res.NextOffset, res.NotesScanned)
+	}
+}
+
+func TestDeadEndsFilterByFolderAndPage(t *testing.T) {
+	s, _ := metaServer(t, map[string]string{
+		"Notes/a.md":     "body\n",
+		"Notes/b.md":     "body\n",
+		"Notes/c.md":     "body\n",
+		"Archive/old.md": "body\n",
+		"Links/hub.md":   "[[a]]\n",
+	})
+	ctx := context.Background()
+	filter := folderFilter{ExcludeFolders: []string{"Archive", "Links"}}
+
+	_, res, err := s.deadEnds(ctx, &mcp.CallToolRequest{}, deadEndsInput{folderFilter: filter, Limit: 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"Notes/a.md", "Notes/b.md"}; !slices.Equal(deadEndPaths(res), want) {
+		t.Errorf("first page = %q, want %q", deadEndPaths(res), want)
+	}
+	if res.Notes[0].IncomingLinks != 1 {
+		t.Errorf("a incoming = %d, want 1: a link from an excluded folder still counts", res.Notes[0].IncomingLinks)
+	}
+	if res.Total != 3 || res.NextOffset != 2 {
+		t.Errorf("total = %d, next = %d", res.Total, res.NextOffset)
+	}
+
+	if _, _, err := s.deadEnds(ctx, &mcp.CallToolRequest{}, deadEndsInput{Offset: 9}); err == nil {
+		t.Error("an offset past the end was accepted")
+	}
+}
+
 func TestGraphToolsReportAMissingVault(t *testing.T) {
 	s := newTestServer(t)
 	ctx := context.Background()
+	if _, _, err := s.deadEnds(ctx, &mcp.CallToolRequest{}, deadEndsInput{Vault: "Nope"}); err == nil {
+		t.Error("dead_ends accepted an unknown vault")
+	}
 	if _, _, err := s.orphans(ctx, &mcp.CallToolRequest{}, orphansInput{Vault: "Nope"}); err == nil {
 		t.Error("orphans accepted an unknown vault")
 	}

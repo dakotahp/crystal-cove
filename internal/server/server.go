@@ -224,10 +224,18 @@ func (s *Server) MCPServer() *mcp.Server {
 	addTool(srv, params, &mcp.Tool{
 		Name: "orphans",
 		Description: "List notes that no other note links to, as Obsidian's orphans do, with how many files each " +
-			"links to. unlinked keeps only notes that link to nothing either. Links resolve as in unresolved_links, " +
-			"and a note linking to itself does not count. folders and exclude_folders choose which notes are " +
-			"reported; links from every note still count. Example: {\"folders\": [\"Projects\"], \"unlinked\": true}.",
+			"links to. unlinked keeps only notes that link to nothing either; dead_ends lists every note that " +
+			"links to nothing. Links resolve as in unresolved_links, and a note linking to itself does not count. " +
+			"folders and exclude_folders choose which notes are reported; links from every note still count. Example: {\"folders\": [\"Projects\"], \"unlinked\": true}.",
 	}, s.orphans)
+
+	addTool(srv, params, &mcp.Tool{
+		Name: "dead_ends",
+		Description: "List notes that link to no other file, whether or not other notes link to them, with how many " +
+			"notes link to each. A link to a missing file or to the note itself does not count. Links resolve as " +
+			"in unresolved_links. folders and exclude_folders choose which notes are reported; links from every " +
+			"note still count. Example: {\"exclude_folders\": [\"Templates\"]}.",
+	}, s.deadEnds)
 
 	addTool(srv, params, &mcp.Tool{
 		Name: "get_frontmatter",
