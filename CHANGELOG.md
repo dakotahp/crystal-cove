@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.27.0](https://github.com/dakotahp/crystal-cove/compare/v0.26.1...v0.27.0) (2026-12-11)
+
+
+### Features
+
+* **server:** add dead_ends tool for notes with no outgoing links ([b408506](https://github.com/dakotahp/crystal-cove/commit/b4085065055696d05f634cab0681fef5ca292cdc)), closes [#95](https://github.com/dakotahp/crystal-cove/issues/95)
+
 ## [0.26.1](https://github.com/dakotahp/crystal-cove/compare/v0.26.0...v0.26.1) (2026-12-11)
 
 
