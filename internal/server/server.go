@@ -239,13 +239,15 @@ func (s *Server) MCPServer() *mcp.Server {
 		Name: "daily_note_path",
 		Description: "Give the path of a day's daily note, and whether it exists yet, without creating it. The path " +
 			"follows the vault's Obsidian Daily notes settings: its folder and date format. date picks the day, as " +
-			"YYYY-MM-DD or today, yesterday or tomorrow; it defaults to today in the server's time zone.",
+			"YYYY-MM-DD or today, yesterday or tomorrow; it defaults to today. timezone, an IANA name such as " +
+			"America/Los_Angeles, decides which day is today; it defaults to the server's time zone. Pass the " +
+			"user's time zone when you know it, since late in their evening the server's day may already be tomorrow.",
 	}, s.dailyNotePath)
 
 	readDailyTool := &mcp.Tool{
 		Name: "read_daily_note",
 		Description: fmt.Sprintf("Read a day's daily note, found from the vault's Obsidian Daily notes settings; "+
-			"date picks the day as in daily_note_path. A note not created yet returns exists false and its path, and "+
+			"date and timezone pick the day as in daily_note_path. A note not created yet returns exists false and its path, and "+
 			"is not created. Returns at most %d characters per call; continue with offset set to next_offset. version "+
 			"is the same one read_note gives, for edit_note.", vault.ReadPageSize),
 	}
@@ -304,8 +306,8 @@ func (s *Server) addWriteTools(srv *mcp.Server, params map[string]string) {
 
 	addTool(srv, params, &mcp.Tool{
 		Name: "append_daily_note",
-		Description: "Add content to the end of a day's daily note, on a new line unless inline is set. date picks the " +
-			"day as in daily_note_path, so a past or future day's note works too. A note that does not exist yet is " +
+		Description: "Add content to the end of a day's daily note, on a new line unless inline is set. date and timezone " +
+			"pick the day as in daily_note_path, so a past or future day's note works too. A note that does not exist yet is " +
 			"created first, as Obsidian creates it: in the Daily notes folder, from the Daily notes template, with " +
 			"{{title}}, {{date}} and {{time}} filled in for that day. created in the result says whether it was new.",
 	}, s.appendDailyNote)
@@ -313,7 +315,7 @@ func (s *Server) addWriteTools(srv *mcp.Server, params map[string]string) {
 	addTool(srv, params, &mcp.Tool{
 		Name: "prepend_daily_note",
 		Description: "Add content to the start of a day's daily note, below its frontmatter, followed by a line " +
-			"break unless inline is set. date and creating a missing note work as in append_daily_note.",
+			"break unless inline is set. date, timezone and creating a missing note work as in append_daily_note.",
 	}, s.prependDailyNote)
 
 	addTool(srv, params, &mcp.Tool{

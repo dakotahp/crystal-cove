@@ -304,3 +304,127 @@ func TestDailyNoteToolsOverMCP(t *testing.T) {
 		t.Errorf("read_daily_note = %s", text)
 	}
 }
+
+// eveningRollover is 8:44 PM on 2026-12-10 in Los Angeles, when the UTC day
+// is already 2026-12-11.
+var eveningRollover = time.Date(2026, time.December, 11, 4, 44, 0, 0, time.UTC)
+
+func losAngeles(t *testing.T) *time.Location {
+	t.Helper()
+	loc, err := time.LoadLocation("America/Los_Angeles")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return loc
+}
+
+func TestDailyNoteFollowsEachVaultsSettingsAtTheEveningRollover(t *testing.T) {
+	const template = "3_Resources/Obsidian Templates/Daily Note Template.md"
+	work := vault.New("Work", t.TempDir())
+	personal := vault.New("Personal", t.TempDir())
+	write(t, personal, ".obsidian/daily-notes.json",
+		`{"folder": "0_Inbox", "template": "3_Resources/Obsidian Templates/Daily Note Template"}`)
+	write(t, work, ".obsidian/daily-notes.json",
+		`{"template": "3_Resources/Obsidian Templates/Daily Note Template", "folder": "0_Inbox"}`)
+	for _, v := range []*vault.Vault{work, personal} {
+		write(t, v, template, "# {{title}}\n{{date:dddd, MMMM D}}\n\n## Brain Dump\n")
+		write(t, v, "0_Inbox/2026-12-09.md", "yesterday's note\n")
+	}
+	s := New([]*vault.Vault{work, personal}, nil, func() bool { return true })
+	s.now = func() time.Time { return eveningRollover }
+	s.SetTimezone(losAngeles(t))
+
+	for _, name := range []string{"Personal", "Work"} {
+		_, path, err := s.dailyNotePath(context.Background(), nil, dailyNoteInput{Vault: name})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if path.Path != "0_Inbox/2026-12-10.md" || path.Exists {
+			t.Errorf("%s: daily_note_path = %+v, want 0_Inbox/2026-12-10.md not existing", name, path)
+		}
+
+		_, read, err := s.readDailyNote(context.Background(), nil, readDailyNoteInput{Vault: name, Date: "yesterday"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !read.Exists || read.Path != "0_Inbox/2026-12-09.md" || read.Content != "yesterday's note\n" {
+			t.Errorf("%s: read_daily_note yesterday = %+v", name, read)
+		}
+
+		_, wrote, err := s.appendDailyNote(context.Background(), nil, writeDailyNoteInput{Vault: name, Content: "- buy milk"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !wrote.Created || wrote.Path != "0_Inbox/2026-12-10.md" {
+			t.Errorf("%s: append_daily_note = %+v", name, wrote)
+		}
+		want := "# 2026-12-10\nThursday, December 10\n\n## Brain Dump\n- buy milk"
+		if got := readFile(t, s.vaults[name], wrote.Path); got != want {
+			t.Errorf("%s: note = %q, want %q", name, got, want)
+		}
+	}
+}
+
+func TestDailyNoteTimezoneArgumentDecidesToday(t *testing.T) {
+	s, v := dailyServer(t, nil)
+	s.now = func() time.Time { return eveningRollover }
+
+	_, out, err := s.dailyNotePath(context.Background(), nil, dailyNoteInput{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if out.Path != "2026-12-11.md" {
+		t.Errorf("without a time zone Path = %q, want the server's UTC day 2026-12-11.md", out.Path)
+	}
+
+	cases := []struct{ date, timezone, want string }{
+		{"", "America/Los_Angeles", "2026-12-10.md"},
+		{"tomorrow", " America/Los_Angeles ", "2026-12-11.md"},
+		{"", "Asia/Tokyo", "2026-12-11.md"},
+	}
+	for _, c := range cases {
+		_, out, err := s.dailyNotePath(context.Background(), nil, dailyNoteInput{Date: c.date, Timezone: c.timezone})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if out.Path != c.want {
+			t.Errorf("date %q timezone %q: Path = %q, want %q", c.date, c.timezone, out.Path, c.want)
+		}
+	}
+
+	s.SetTimezone(losAngeles(t))
+	_, out, err = s.dailyNotePath(context.Background(), nil, dailyNoteInput{Timezone: "Europe/London"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if out.Path != "2026-12-11.md" {
+		t.Errorf("Path = %q, want the argument to win over the server's time zone", out.Path)
+	}
+
+	_, wrote, err := s.prependDailyNote(context.Background(), nil, writeDailyNoteInput{Timezone: "America/Los_Angeles", Content: "first"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if wrote.Path != "2026-12-10.md" || readFile(t, v, "2026-12-10.md") != "first\n" {
+		t.Errorf("prepend_daily_note = %+v", wrote)
+	}
+	_, read, err := s.readDailyNote(context.Background(), nil, readDailyNoteInput{Timezone: "America/Los_Angeles"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !read.Exists || read.Path != "2026-12-10.md" {
+		t.Errorf("read_daily_note = %+v", read)
+	}
+}
+
+func TestDailyNoteRejectsAnUnknownTimezone(t *testing.T) {
+	s, _ := dailyServer(t, nil)
+	_, _, err := s.dailyNotePath(context.Background(), nil, dailyNoteInput{Timezone: "Pacific Time"})
+	if err == nil || !strings.Contains(err.Error(), `timezone "Pacific Time"`) {
+		t.Errorf("err = %v, want an error naming the time zone", err)
+	}
+	_, _, err = s.appendDailyNote(context.Background(), nil, writeDailyNoteInput{Timezone: "PST", Content: "x"})
+	if err == nil || !strings.Contains(err.Error(), "IANA") {
+		t.Errorf("err = %v, want an error asking for an IANA name", err)
+	}
+}

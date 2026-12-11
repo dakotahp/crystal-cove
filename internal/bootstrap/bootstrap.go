@@ -101,6 +101,11 @@ func (b *Bootstrapper) Login(ctx context.Context) error {
 	return nil
 }
 
+// SyncedConfigs are the vault settings categories the server downloads.
+// core-plugin-data holds each core plugin's settings file, such as the
+// Daily notes plugin's .obsidian/daily-notes.json.
+const SyncedConfigs = "core-plugin-data"
+
 // SetupVaults connects every configured vault to its local directory. Any
 // failure is fatal: a misconfigured vault should stop the container.
 func (b *Bootstrapper) SetupVaults(ctx context.Context) error {
@@ -126,6 +131,12 @@ func (b *Bootstrapper) SetupVaults(ctx context.Context) error {
 					v.Name, v.Name, err)
 			}
 			return fmt.Errorf("ob sync-setup failed for vault %q: %w", v.Name, err)
+		}
+		// sync-setup saves no config categories, which turns config syncing
+		// off, so without this the Daily notes settings never arrive.
+		configArgs := []string{"sync-config", "--path", path, "--configs", SyncedConfigs}
+		if err := b.runOb(ctx, configArgs, nil); err != nil {
+			return fmt.Errorf("ob sync-config failed for vault %q: %w", v.Name, err)
 		}
 	}
 	return nil

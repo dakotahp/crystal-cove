@@ -72,7 +72,9 @@ Deliberate MVP boundaries (do not "fix" these without being asked):
 ```
 cmd/crystal-cove/      thin main: config -> bootstrap -> serve (testable run())
 internal/config/       env parsing/validation (Getenv + rand injected for tests)
-internal/bootstrap/    drives the ob CLI: login, sync-setup per vault, and a
+internal/bootstrap/    drives the ob CLI: login, sync-setup per vault (then
+                       sync-config, since a fresh setup syncs no settings
+                       and the Daily notes settings file is one), and a
                        supervisor that restarts `ob sync --continuous` with
                        exponential backoff (reset after stable runs)
 internal/vault/        sandboxed filesystem ops rooted at one vault; ALL path

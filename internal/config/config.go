@@ -115,7 +115,8 @@ type Config struct {
 	// WriteMaxWait is the longest a write waits for that before it is
 	// refused.
 	WriteMaxWait time.Duration
-	// Timezone decides which day is today for the daily note tools.
+	// Timezone decides which day is today for the daily note tools when a
+	// call names no time zone.
 	Timezone *time.Location
 	// SemanticSearch runs a local embedding model and adds the tools that
 	// find notes by meaning.
@@ -208,11 +209,8 @@ func Load(getenv Getenv, randSource io.Reader) (*Config, error) {
 		return nil, err
 	}
 
-	cfg.Timezone = time.UTC
-	if name := strings.TrimSpace(getenv("MCP_TIMEZONE")); name != "" {
-		if cfg.Timezone, err = time.LoadLocation(name); err != nil {
-			return nil, fmt.Errorf("MCP_TIMEZONE must be a time zone name such as America/New_York or Europe/Berlin, got %q", name)
-		}
+	if cfg.Timezone, err = parseTimezone(getenv); err != nil {
+		return nil, err
 	}
 
 	cfg.Port = DefaultPort
@@ -225,6 +223,23 @@ func Load(getenv Getenv, randSource io.Reader) (*Config, error) {
 	}
 
 	return cfg, nil
+}
+
+// parseTimezone reads MCP_TIMEZONE, then the TZ variable containers
+// conventionally set, and falls back to UTC.
+func parseTimezone(getenv Getenv) (*time.Location, error) {
+	for _, key := range []string{"MCP_TIMEZONE", "TZ"} {
+		name := strings.TrimPrefix(strings.TrimSpace(getenv(key)), ":")
+		if name == "" {
+			continue
+		}
+		loc, err := time.LoadLocation(name)
+		if err != nil {
+			return nil, fmt.Errorf("%s must be a time zone name such as America/New_York or Europe/Berlin, got %q", key, name)
+		}
+		return loc, nil
+	}
+	return time.UTC, nil
 }
 
 // parseOAuth reads the OAUTH_* / MCP_PUBLIC_URL variables. OAuth is enabled
