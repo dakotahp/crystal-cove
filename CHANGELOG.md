@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.26.1](https://github.com/dakotahp/crystal-cove/compare/v0.26.0...v0.26.1) (2026-12-11)
+
+
+### Bug Fixes
+
+* **daily:** sync Daily notes settings and let daily tools take a time zone ([4ba7354](https://github.com/dakotahp/crystal-cove/commit/4ba7354c939455e087cc8914dc705613bd8f5945))
+* **daily:** sync Daily notes settings and let daily tools take a time zone ([1fd8613](https://github.com/dakotahp/crystal-cove/commit/1fd86130e2e3b442933d9c61cb2976be6a4fbaf3))
+
 ## [0.26.0](https://github.com/dakotahp/crystal-cove/compare/v0.25.0...v0.26.0) (2026-11-06)
 
 
