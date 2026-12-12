@@ -287,7 +287,12 @@ type updateFrontmatterInput struct {
 	RemoveTags []string       `json:"remove_tags,omitempty" jsonschema:"tags to take out of the tags field; inline hashtags in the body stay"`
 }
 
-func (s *Server) updateFrontmatter(_ context.Context, _ *mcp.CallToolRequest, in updateFrontmatterInput) (*mcp.CallToolResult, *Frontmatter, error) {
+type updateFrontmatterOutput struct {
+	*Frontmatter
+	tagReport
+}
+
+func (s *Server) updateFrontmatter(_ context.Context, _ *mcp.CallToolRequest, in updateFrontmatterInput) (*mcp.CallToolResult, *updateFrontmatterOutput, error) {
 	v, err := s.writableNote(in.Vault, in.Path)
 	if err != nil {
 		return nil, nil, err
@@ -299,7 +304,12 @@ func (s *Server) updateFrontmatter(_ context.Context, _ *mcp.CallToolRequest, in
 	if _, setsTags := in.Set["tags"]; changesTags && (setsTags || slices.Contains(in.Remove, "tags")) {
 		return nil, nil, errors.New("give tags through set or remove, or through add_tags and remove_tags, not both")
 	}
+	var before []string
 	updated, err := v.Update(in.Path, func(old []byte) ([]byte, error) {
+		before = nil
+		if n, err := notes.Parse(old); err == nil {
+			before = n.Tags
+		}
 		updated, err := notes.UpdateFrontmatter(old, in.Set, in.Remove)
 		if err == nil && changesTags {
 			updated, err = notes.ChangeTags(updated, in.AddTags, in.RemoveTags)
@@ -316,7 +326,7 @@ func (s *Server) updateFrontmatter(_ context.Context, _ *mcp.CallToolRequest, in
 	if err != nil {
 		return nil, nil, fmt.Errorf("re-reading %q: %w", in.Path, err)
 	}
-	return nil, frontmatterOf(in.Path, n), nil
+	return nil, &updateFrontmatterOutput{frontmatterOf(in.Path, n), tagReport{newTags(v, in.Path, before, n.Tags)}}, nil
 }
 
 func frontmatterOf(path string, n *notes.Note) *Frontmatter {

@@ -233,7 +233,7 @@ func TestUpdateFrontmatterWritesAndLeavesBodyAlone(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res.Frontmatter["status"] != "done" {
+	if res.Frontmatter.Frontmatter["status"] != "done" {
 		t.Errorf("Frontmatter = %+v", res.Frontmatter)
 	}
 	data, err := v.ReadAll("Inbox/a.md")

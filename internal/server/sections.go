@@ -65,6 +65,7 @@ type editSectionInput struct {
 type editSectionOutput struct {
 	OK      bool   `json:"ok"`
 	Version string `json:"version" jsonschema:"the section's version after the edit, for a following edit"`
+	tagReport
 }
 
 func (s *Server) editSection(_ context.Context, _ *mcp.CallToolRequest, in editSectionInput) (*mcp.CallToolResult, editSectionOutput, error) {
@@ -72,9 +73,10 @@ func (s *Server) editSection(_ context.Context, _ *mcp.CallToolRequest, in editS
 	if err != nil {
 		return nil, editSectionOutput{}, err
 	}
+	before := noteTags(v, in.Path)
 	version, err := v.EditSection(in.Path, in.HeadingPath, vault.SectionMode(in.Mode), in.Content, in.Version)
 	if err != nil {
 		return nil, editSectionOutput{}, err
 	}
-	return nil, editSectionOutput{OK: true, Version: version}, nil
+	return nil, editSectionOutput{OK: true, Version: version, tagReport: tagReport{newTagsAfter(v, in.Path, before)}}, nil
 }

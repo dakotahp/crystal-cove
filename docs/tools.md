@@ -118,6 +118,27 @@ it did not see:
   would merge them and lose one note's text. Renaming a note to change only
   its own case is allowed.
 
+## New tags
+
+Agents tend to invent tags rather than look up the ones a vault already
+uses, so a vault collects `#book` beside `#books` and `#to-read` beside
+`#to_read`. Every tool that writes note text (`create_note`, `append_note`,
+`edit_note`, `edit_section`, `update_frontmatter`, `append_daily_note` and
+`prepend_daily_note`) therefore reports `new_tags`: tags the write added that
+no other note uses yet. Each one lists `similar`, up to five existing tags
+with close names and how many notes use each, so the agent can switch to the
+existing tag. A tag counts as new only when the write added it; tags the note
+already had are not reported again. Tags compare without case, as in
+Obsidian.
+
+Names are close when they are spelled the same apart from `-`, `_`, `/` and
+case, differ by a typo, one holds the other, or they share a word. There is
+no word list and no model, so this works in any language written with
+spaces. The check reads the vault's notes only when a write adds a tag, and
+a write that adds none costs one extra read of the note. `new_tags` is
+advice: the write has already happened, and the field is absent when there is
+nothing to report.
+
 ## Working with heading sections
 
 `get_section` and `edit_section` select sections using `heading_path`, an
