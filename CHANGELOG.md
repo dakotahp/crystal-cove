@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.28.0](https://github.com/dakotahp/crystal-cove/compare/v0.27.0...v0.28.0) (2026-12-12)
+
+
+### Features
+
+* report tags a write adds that no other note uses ([c45823d](https://github.com/dakotahp/crystal-cove/commit/c45823d7cf0d33be61ad13352d04376d032fdee7))
+
 ## [0.27.0](https://github.com/dakotahp/crystal-cove/compare/v0.26.1...v0.27.0) (2026-12-11)
 
 
