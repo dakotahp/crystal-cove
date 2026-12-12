@@ -197,13 +197,15 @@ type writeNoteInput struct {
 	Content string `json:"content" jsonschema:"markdown content"`
 }
 
-type okOutput struct {
+type appendNoteOutput struct {
 	OK bool `json:"ok"`
+	tagReport
 }
 
 type createNoteOutput struct {
 	OK      bool   `json:"ok"`
 	Version string `json:"version" jsonschema:"the new note's version, as read_note returns it, for a following edit_note"`
+	tagReport
 }
 
 func (s *Server) createNote(_ context.Context, _ *mcp.CallToolRequest, in writeNoteInput) (*mcp.CallToolResult, createNoteOutput, error) {
@@ -214,18 +216,23 @@ func (s *Server) createNote(_ context.Context, _ *mcp.CallToolRequest, in writeN
 	if err := v.Create(in.Path, in.Content); err != nil {
 		return nil, createNoteOutput{}, err
 	}
-	return nil, createNoteOutput{OK: true, Version: vault.Version([]byte(in.Content))}, nil
+	var after []string
+	if n, err := notes.Parse([]byte(in.Content)); err == nil {
+		after = n.Tags
+	}
+	return nil, createNoteOutput{OK: true, Version: vault.Version([]byte(in.Content)), tagReport: tagReport{newTags(v, in.Path, nil, after)}}, nil
 }
 
-func (s *Server) appendNote(_ context.Context, _ *mcp.CallToolRequest, in writeNoteInput) (*mcp.CallToolResult, okOutput, error) {
+func (s *Server) appendNote(_ context.Context, _ *mcp.CallToolRequest, in writeNoteInput) (*mcp.CallToolResult, appendNoteOutput, error) {
 	v, err := s.writableNote(in.Vault, in.Path)
 	if err != nil {
-		return nil, okOutput{}, err
+		return nil, appendNoteOutput{}, err
 	}
+	before := noteTags(v, in.Path)
 	if err := v.Append(in.Path, in.Content); err != nil {
-		return nil, okOutput{}, err
+		return nil, appendNoteOutput{}, err
 	}
-	return nil, okOutput{OK: true}, nil
+	return nil, appendNoteOutput{OK: true, tagReport: tagReport{newTagsAfter(v, in.Path, before)}}, nil
 }
 
 type editNoteInput struct {
@@ -238,6 +245,7 @@ type editNoteInput struct {
 type editNoteOutput struct {
 	Replacements int    `json:"replacements" jsonschema:"number of replacements made"`
 	Version      string `json:"version" jsonschema:"the note's version after the edit, for a following edit"`
+	tagReport
 }
 
 func (s *Server) editNote(_ context.Context, _ *mcp.CallToolRequest, in editNoteInput) (*mcp.CallToolResult, editNoteOutput, error) {
@@ -245,11 +253,12 @@ func (s *Server) editNote(_ context.Context, _ *mcp.CallToolRequest, in editNote
 	if err != nil {
 		return nil, editNoteOutput{}, err
 	}
+	before := noteTags(v, in.Path)
 	n, version, err := v.Edit(in.Path, in.Version, in.Edits...)
 	if err != nil {
 		return nil, editNoteOutput{}, err
 	}
-	return nil, editNoteOutput{Replacements: n, Version: version}, nil
+	return nil, editNoteOutput{Replacements: n, Version: version, tagReport: tagReport{newTagsAfter(v, in.Path, before)}}, nil
 }
 
 type moveNoteInput struct {

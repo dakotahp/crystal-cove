@@ -52,6 +52,7 @@ type writeDailyNoteOutput struct {
 	OK      bool   `json:"ok"`
 	Path    string `json:"path" jsonschema:"vault-relative path of the daily note"`
 	Created bool   `json:"created" jsonschema:"whether this call created the note, from the daily note template when one is set"`
+	tagReport
 }
 
 // dailyNote is one day's note as Obsidian's Daily notes plugin names it.
@@ -164,9 +165,10 @@ func (s *Server) writeDailyNote(in writeDailyNoteInput, change func([]byte) ([]b
 	if err != nil {
 		return nil, writeDailyNoteOutput{}, err
 	}
+	before := noteTags(n.v, n.path)
 	created, err := n.v.Upsert(n.path, n.initial, change)
 	if err != nil {
 		return nil, writeDailyNoteOutput{}, err
 	}
-	return nil, writeDailyNoteOutput{OK: true, Path: n.path, Created: created}, nil
+	return nil, writeDailyNoteOutput{OK: true, Path: n.path, Created: created, tagReport: tagReport{newTagsAfter(n.v, n.path, before)}}, nil
 }
