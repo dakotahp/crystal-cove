@@ -56,7 +56,9 @@ Deliberate MVP boundaries (do not "fix" these without being asked):
   and up to three notes holding every BM25 key word moved to the top; an
   equal-vote rank fusion lost to meaning alone on paraphrased queries) and
   `related_notes`, plus `topic_map` (the vault's sections grouped into
-  topics by meaning, with zoom into one topic), are separate from
+  topics by meaning, with zoom into one topic) and `similar_pairs` (pairs of
+  notes to link or to merge; two lists, since copies are always the closest
+  pairs and would push out the link ideas), are separate from
   the exact `grep_notes` on purpose: fuzzy results never replace exact
   matches. The split is search versus grep: `search_notes` is the first
   search, `grep_notes` the exact one. With the setting off there is no
@@ -114,7 +116,11 @@ internal/semantic/     opt-in search by meaning (MCP_SEMANTIC_SEARCH): chunks
                        groups merged back by Ward's rule so a big blob of
                        mixed notes cannot swallow a small topic, far
                        sections left out, maps cached 30 minutes after last
-                       use under a build ID derived from the content)
+                       use under a build ID derived from the content); also
+                       compares every two notes for similar_pairs (filters
+                       run inside the scan so they never use up its places;
+                       links are read from the vault on every call, since the
+                       index can be minutes behind; one scan at a time)
 internal/oidcauth/     OIDC bearer-token validation for any compliant IdP:
                        discovery (with internal-issuer override), JWKS via
                        go-oidc, audience check with Keycloak-style azp

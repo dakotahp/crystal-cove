@@ -10,6 +10,7 @@ knows which question it is asking picks the right tool on the first call.
 | `grep_notes` | Which notes hold this exact text? | Nothing extra |
 | `search_notes` | Which notes are about this, or named this? | `MCP_SEMANTIC_SEARCH=true` |
 | `related_notes` | Which notes are about the same thing as this note? | `MCP_SEMANTIC_SEARCH=true` |
+| `similar_pairs` | Which notes should be linked or merged? | `MCP_SEMANTIC_SEARCH=true` |
 | `find_notes` | Which notes have these tags or frontmatter fields? | Nothing extra |
 | `topic_map` | What is this vault about? | `MCP_SEMANTIC_SEARCH=true` |
 
@@ -250,6 +251,39 @@ ranks each other note by its closest pair. A long note matches on its most
 similar section, not an average of all of them. `linked` marks notes that
 already link to it or from it, and `unlinked: true` leaves them out, to show
 only connections the links miss.
+
+## similar_pairs
+
+`similar_pairs` needs no starting note. It compares every note in the vault
+with every other note, and lists the pairs closest in meaning. `kind` picks
+one of two lists:
+
+- `links`: notes that no link connects in either direction, as ideas for new
+  links. A pair ranks by its closest two sections, as in `related_notes`.
+  Copies are left out.
+- `copies`: notes that say nearly the same thing, as candidates to merge. This
+  compares whole notes: the sum of each note's section vectors. `linked` marks
+  copies that already link to each other.
+
+They are separate lists because copies are always the closest pairs. In one
+list, a few groups of copies would push out every link idea.
+
+Each pair shows the section of each note that matched, with an excerpt. There
+is no score, for the same reason as in `search_notes`. A list always holds the
+nearest pairs, even when nothing is truly close, so judge each pair by its
+excerpts. Each list stops at 200 pairs.
+
+**Folders.** With `folders`, at least one note of the pair must be inside, so
+a project folder can find links into the rest of the vault. With
+`exclude_folders`, neither note may be inside.
+
+**Cost.** Every filter runs during the scan, so filtered pairs never take a
+place in the list. The first call scans all pairs. For 10,000 sections, that
+took 4 to 7 seconds for `links` on one core of an Apple M1 Max; a small server
+takes longer. The list is kept in memory for 30 minutes after its last use, so
+later pages and repeat calls are quick. An edited note, a new link or another
+folder filter starts a new scan. Links are read from the notes on every call,
+so a new link counts at once.
 
 ## topic_map
 

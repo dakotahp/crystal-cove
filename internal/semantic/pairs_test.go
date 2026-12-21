@@ -175,6 +175,18 @@ func TestPairListIsCappedInPathOrder(t *testing.T) {
 	}
 }
 
+func TestCloserPairTakesAPlaceInAFullList(t *testing.T) {
+	var entries []entry
+	for i := range 30 {
+		entries = append(entries, section(fmt.Sprintf("N%02d.md", i), "Spread", at(float64(i)/2)))
+	}
+	entries = append(entries, section("Z1.md", "Same", at(200)), section("Z2.md", "Same", at(200)))
+	got := names(scan(t, entries, PairQuery{Kind: PairCopies}))
+	if len(got) != 200 || got[0] != "Z1.md|Z2.md" || slices.Contains(got, "N00.md|N29.md") {
+		t.Errorf("got %d copies starting %q, want 200 starting Z1.md|Z2.md, without the farthest pair", len(got), got[:1])
+	}
+}
+
 func TestPairsAreRankedOnFullVectors(t *testing.T) {
 	wide := func(head, tail float64) []float32 {
 		v := make([]float32, 2*groupDims)

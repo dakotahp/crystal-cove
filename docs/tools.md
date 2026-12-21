@@ -41,6 +41,7 @@ A call on a note that does not exist fails with `not_found: no note at "<path>" 
 | `delete_note` | Move a note to the vault's `.trash`, keeping its folder (`Projects/Plan.md` goes to `.trash/Projects/Plan.md`) so `move_note` can put it back where it was. A note trashed by Obsidian itself, which keeps only the file name, goes back to the vault root. With `MCP_ALLOW_PERMANENT_DELETE=true`, `permanent: true` removes it outright. |
 | `search_notes` | Beta, with `MCP_SEMANTIC_SEARCH=true`. Hybrid search (keyword + semantic): finds notes by name, key words, quoted phrase, and meaning in one ranked list. Each note reports how it was found as `matched_by`, and the section that shows it as `heading_path` with an `excerpt`. Supports `folders` and `exclude_folders`. Pages at 10 notes with `offset`/`next_offset`. See [Semantic search](#semantic-search-beta). |
 | `related_notes` | Beta, with `MCP_SEMANTIC_SEARCH=true`. The notes closest in meaning to one note, compared section by section. `linked` marks notes that already link to or from it, and `unlinked: true` leaves those out. Pages like `search_notes`. |
+| `similar_pairs` | Beta, with `MCP_SEMANTIC_SEARCH=true`. Pairs of notes close in meaning across the whole vault. `kind: "links"` lists notes that no link connects yet, and `kind: "copies"` lists notes that say nearly the same thing. Each pair shows the two sections that matched, with excerpts. With `folders`, at least one note of the pair is inside; with `exclude_folders`, neither is. Each list stops at 200 pairs and pages like `search_notes`. |
 
 With `MCP_READ_ONLY=true`, the server leaves out every tool that changes a note.
 
@@ -80,7 +81,7 @@ the note does not already end with one.
 
 ## Semantic search (beta)
 
-`grep_notes` finds the exact words you give it. With semantic search on, `search_notes` finds notes about the same topic too, even when they use other words: "feeling burned out" can find a note about low energy. `related_notes` uses the same idea to find notes connected to one note, including notes it never links to. `topic_map` groups the vault's notes into topics by meaning, so an agent can see what the vault is about in one call ([how it works](search.md#topic_map)).
+`grep_notes` finds the exact words you give it. With semantic search on, `search_notes` finds notes about the same topic too, even when they use other words: "feeling burned out" can find a note about low energy. `related_notes` uses the same idea to find notes connected to one note, including notes it never links to. `similar_pairs` does this for the whole vault at once, and lists pairs of notes to link or to merge ([how it works](search.md#similar_pairs)). `topic_map` groups the vault's notes into topics by meaning, so an agent can see what the vault is about in one call ([how it works](search.md#topic_map)).
 
 `search_notes` is hybrid search: notes are ranked by meaning, and key words (BM25) rescue the clear hits that meaning misses, such as a book title or a rare name. Each result reports `matched_by` (`name`, `phrase`, `keyword`, `meaning`). The list stops at the 50 notes closest in meaning, plus any rescued notes. [How search works](search.md) explains the ranking, the algorithms, and how the design was tested.
 
@@ -89,7 +90,7 @@ Turn it on with `MCP_SEMANTIC_SEARCH=true`. The server then runs a small embeddi
 - **Index.** Each note is split at its headings. Short sections join their neighbors, and long ones split at paragraphs. Lines that repeat across many notes, such as a daily-note template, are left out. The vectors are saved under `~/.crystal-cove/semantic`, so a restart does not start over.
 - **Freshness.** The server checks the vault every 5 minutes and embeds only the sections that changed. The keyword ranking is rebuilt on each check, in memory.
 - **First build.** Embedding runs on the CPU at about 2 sections a second, so the first index of a 2,000-note vault (about 8,000 sections) takes close to an hour. It happens once: later checks embed only what changed. The tools work while the first index builds, and `index` in each result reports how many notes are done. Key words, names and phrases work as soon as the notes are read, before any section is embedded. Before the notes are read, the tools return an error that says the index is still being built.
-- **Cost.** The embedding server uses about 150 MB of memory, plus the vectors (about 25 MB for 8,000 sections). Queries take tens of milliseconds. The image includes the model either way. With the setting off, nothing starts and the tools do not appear.
+- **Cost.** The embedding server uses about 150 MB of memory, plus the vectors (about 25 MB for 8,000 sections). Queries take tens of milliseconds. A `similar_pairs` scan compares every note with every other, so its first call after a change takes several seconds or more in a large vault, and about 10 MB more memory for 10,000 sections while it runs. The image includes the model either way. With the setting off, nothing starts and the tools do not appear.
 
 ## Edits and sync
 
