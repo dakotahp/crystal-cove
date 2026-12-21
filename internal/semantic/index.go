@@ -84,6 +84,7 @@ type Index struct {
 	terms   *termIndex
 
 	topics topicCache
+	pairs  pairCache
 }
 
 type entry struct {
@@ -105,7 +106,8 @@ type storeFile struct {
 
 // NewIndex returns an Index over v that saves its vectors at store.
 func NewIndex(v *vault.Vault, e Embedder, store string, log *slog.Logger) *Index {
-	return &Index{vault: v, embed: e, store: store, log: log.With("vault", v.Name()), sleep: sleepCtx, now: time.Now, cache: map[string][]float32{}}
+	return &Index{vault: v, embed: e, store: store, log: log.With("vault", v.Name()), sleep: sleepCtx, now: time.Now, cache: map[string][]float32{},
+		pairs: pairCache{gate: make(chan struct{}, 1), lists: map[string]*pairList{}}}
 }
 
 // StorePath returns where a vault's index is saved inside dir.
