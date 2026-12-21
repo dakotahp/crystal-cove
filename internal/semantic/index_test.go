@@ -8,6 +8,8 @@ import (
 	"hash/fnv"
 	"io"
 	"log/slog"
+	"math"
+	"math/rand/v2"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -445,4 +447,39 @@ func TestStorePathForVault(t *testing.T) {
 	if got := StorePath("/data", "Work/Notes"); got != filepath.Join("/data", "Work%2FNotes.gob") {
 		t.Errorf("StorePath = %q", got)
 	}
+}
+
+func randomVector(r *rand.Rand, n int) []float32 {
+	v := make([]float32, n)
+	for i := range v {
+		v[i] = r.Float32() - 0.5
+	}
+	return v
+}
+
+func TestDotMatchesAPlainSum(t *testing.T) {
+	r := rand.New(rand.NewPCG(1, 2))
+	for _, n := range []int{0, 1, 7, 8, 9, 64, 256, 768} {
+		a, b := randomVector(r, n), randomVector(r, n)
+		var want float64
+		for i := range a {
+			want += float64(a[i]) * float64(b[i])
+		}
+		if got := float64(dot(a, b)); math.Abs(got-want) > 1e-4 {
+			t.Errorf("dot of %d numbers = %v, want %v", n, got, want)
+		}
+	}
+	if got := dot([]float32{1, 2, 3}, []float32{4, 5}); got != 14 {
+		t.Errorf("dot of unequal lengths = %v, want 14", got)
+	}
+}
+
+func BenchmarkDot(b *testing.B) {
+	r := rand.New(rand.NewPCG(1, 2))
+	x, y := randomVector(r, 768), randomVector(r, 768)
+	var sum float32
+	for b.Loop() {
+		sum += dot(x, y)
+	}
+	_ = sum
 }

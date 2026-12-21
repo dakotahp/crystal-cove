@@ -409,8 +409,22 @@ func byScore(a, b Hit) int {
 }
 
 func dot(a, b []float32) float32 {
-	var s float32
-	for i := range min(len(a), len(b)) {
+	n := min(len(a), len(b))
+	a, b = a[:n], b[:n]
+	var s0, s1, s2, s3, s4, s5, s6, s7 float32
+	for len(a) >= 8 && len(b) >= 8 {
+		s0 += a[0] * b[0]
+		s1 += a[1] * b[1]
+		s2 += a[2] * b[2]
+		s3 += a[3] * b[3]
+		s4 += a[4] * b[4]
+		s5 += a[5] * b[5]
+		s6 += a[6] * b[6]
+		s7 += a[7] * b[7]
+		a, b = a[8:], b[8:]
+	}
+	s := s0 + s1 + s2 + s3 + s4 + s5 + s6 + s7
+	for i := range a {
 		s += a[i] * b[i]
 	}
 	return s
