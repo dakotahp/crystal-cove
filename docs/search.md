@@ -279,11 +279,13 @@ a project folder can find links into the rest of the vault. With
 
 **Cost.** Every filter runs during the scan, so filtered pairs never take a
 place in the list. The first call scans all pairs. For 10,000 sections, that
-took 4 to 7 seconds for `links` on one core of an Apple M1 Max; a small server
-takes longer. The list is kept in memory for 30 minutes after its last use, so
+took 4 to 7 seconds for `links` on one core of an Apple M1 Max. `copies` took
+under a second with four sections per note, and 9 seconds when every note had
+only one. A small server takes longer. The list is kept in memory for 30 minutes after its last use, so
 later pages and repeat calls are quick. An edited note, a new link or another
 folder filter starts a new scan. Links are read from the notes on every call,
-so a new link counts at once.
+so a new link counts at once. Links in a note whose frontmatter does not parse
+are not seen, as in `related_notes`.
 
 ## topic_map
 

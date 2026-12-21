@@ -123,7 +123,7 @@ func TestSimilarPairsSeesANewLink(t *testing.T) {
 func TestSimilarPairsFolders(t *testing.T) {
 	s, _ := pairServer(t, travelNotes())
 	links := func(f folderFilter) []string {
-		return pairNames(similarPairs(t, s, similarPairsInput{Kind: "links", folderFilter: f}))
+		return pairNames(similarPairs(t, s, similarPairsInput{Kind: "links", Folders: f.Folders, ExcludeFolders: f.ExcludeFolders}))
 	}
 	archive := []string{"Archive"}
 	if got, want := links(folderFilter{Folders: archive}), []string{tripDraft + "|Plans/Packing.md", tripDraft + "|Budget.md"}; !slices.Equal(got, want) {
@@ -136,8 +136,8 @@ func TestSimilarPairsFolders(t *testing.T) {
 	if got := links(folderFilter{Folders: []string{"Plans"}, ExcludeFolders: archive}); !slices.Equal(got, want) {
 		t.Errorf("Plans without Archive = %q, want %q", got, want)
 	}
-	plain := similarPairs(t, s, similarPairsInput{Kind: "links", folderFilter: folderFilter{Folders: []string{"Plans"}}})
-	slash := similarPairs(t, s, similarPairsInput{Kind: "links", folderFilter: folderFilter{Folders: []string{"Plans/"}}})
+	plain := similarPairs(t, s, similarPairsInput{Kind: "links", Folders: []string{"Plans"}})
+	slash := similarPairs(t, s, similarPairsInput{Kind: "links", Folders: []string{"Plans/"}})
 	if !reflect.DeepEqual(plain, slash) {
 		t.Errorf("Plans gives %+v, Plans/ gives %+v", plain, slash)
 	}
@@ -216,4 +216,29 @@ func TestSimilarPairsRejectsABadKind(t *testing.T) {
 			t.Errorf("error for %v = %q, want it to name kind", args, msg)
 		}
 	}
+}
+
+func TestScopeKeyIsTheSameHoweverFoldersAreWritten(t *testing.T) {
+	want := scopeKey(folderFilter{Folders: []string{"Plans", "Notes"}, ExcludeFolders: []string{"Archive"}})
+	if got := scopeKey(folderFilter{Folders: []string{"Notes/", "/Plans/"}, ExcludeFolders: []string{"Archive/"}}); got != want {
+		t.Errorf("scopeKey = %q, want %q", got, want)
+	}
+}
+
+func TestSimilarPairsDescribesItsFolderRule(t *testing.T) {
+	s, _ := pairServer(t, travelNotes())
+	for _, tool := range listedTools(t, s) {
+		if tool.Name != "similar_pairs" {
+			continue
+		}
+		raw, err := json.Marshal(tool.InputSchema)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(string(raw), "only notes inside") || !strings.Contains(string(raw), "at least one note") {
+			t.Errorf("schema = %s, want folders to say that one note of the pair is enough", raw)
+		}
+		return
+	}
+	t.Error("similar_pairs is not listed")
 }

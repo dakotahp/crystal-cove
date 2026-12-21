@@ -187,16 +187,40 @@ func TestCloserPairTakesAPlaceInAFullList(t *testing.T) {
 	}
 }
 
-func TestPairsAreRankedOnFullVectors(t *testing.T) {
-	wide := func(head, tail float64) []float32 {
-		v := make([]float32, 2*groupDims)
-		copy(v, at(head))
-		copy(v[groupDims:], at(tail))
-		if err := normalize(v); err != nil {
-			t.Fatal(err)
-		}
-		return v
+// wide returns a vector whose first groupDims numbers hold one angle and
+// whose rest holds another.
+func wide(head, tail float64) []float32 {
+	v := make([]float32, 2*groupDims)
+	copy(v, at(head))
+	copy(v[groupDims:], at(tail))
+	_ = normalize(v)
+	return v
+}
+
+func TestCopiesShowTheirClosestSections(t *testing.T) {
+	pairs := scan(t, []entry{
+		section("A.md", "Shared", at(0)),
+		section("A.md", "Own", at(60)),
+		section("B.md", "Other", at(62)),
+		section("B.md", "Shared too", at(0)),
+	}, PairQuery{Kind: PairCopies})
+	if len(pairs) != 1 || pairs[0].A.HeadingPath[0] != "Shared" || pairs[0].B.HeadingPath[0] != "Shared too" {
+		t.Errorf("copies = %+v, want the two shared sections", pairs)
 	}
+}
+
+func TestLinksShowTheSectionsClosestOnFullVectors(t *testing.T) {
+	pairs := scan(t, []entry{
+		section("P.md", "Close on short vectors", wide(0, 90)),
+		section("P.md", "Close on full vectors", wide(20, 0)),
+		section("Q.md", "Only", wide(0, 0)),
+	}, PairQuery{Kind: PairLinks})
+	if len(pairs) != 1 || pairs[0].A.HeadingPath[0] != "Close on full vectors" {
+		t.Errorf("links = %+v, want the section closest on full vectors", pairs)
+	}
+}
+
+func TestPairsAreRankedOnFullVectors(t *testing.T) {
 	got := names(scan(t, []entry{
 		section("P1.md", "a", wide(0, 0)),
 		section("P2.md", "b", wide(0, 60)),

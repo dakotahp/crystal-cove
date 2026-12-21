@@ -42,6 +42,23 @@ func TestPairListIsReused(t *testing.T) {
 	}
 }
 
+func TestPairListIsReusedWithManyLinks(t *testing.T) {
+	ix := pairIndex(t, copiesAndAStranger()...)
+	query := func() PairQuery {
+		linked := map[NotePair]bool{}
+		for i := range 20 {
+			linked[NewNotePair("Hub.md", fmt.Sprintf("N%02d.md", i))] = true
+		}
+		return PairQuery{Kind: PairLinks, Linked: linked}
+	}
+	first := similar(t, ix, query())
+	for range 5 {
+		if !sameList(first, similar(t, ix, query())) {
+			t.Fatal("the same links scanned again")
+		}
+	}
+}
+
 func TestPairListFollowsTheIndex(t *testing.T) {
 	ix := pairIndex(t, copiesAndAStranger()...)
 	similar(t, ix, PairQuery{Kind: PairLinks})

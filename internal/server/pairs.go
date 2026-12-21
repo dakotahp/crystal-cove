@@ -24,11 +24,12 @@ const (
 )
 
 type similarPairsInput struct {
-	Vault string `json:"vault,omitempty" jsonschema:"name of the vault; optional when the server holds one vault"`
-	Kind  string `json:"kind" jsonschema:"links for notes that could link to each other but do not; copies for notes that say nearly the same thing"`
-	folderFilter
-	Offset int `json:"offset,omitempty" jsonschema:"pair to start from; use next_offset from the previous page"`
-	Limit  int `json:"limit,omitempty" jsonschema:"maximum pairs to return (default 10)"`
+	Vault          string   `json:"vault,omitempty" jsonschema:"name of the vault; optional when the server holds one vault"`
+	Kind           string   `json:"kind" jsonschema:"links for notes that could link to each other but do not; copies for notes that say nearly the same thing"`
+	Folders        []string `json:"folders,omitempty" jsonschema:"only pairs with at least one note inside these folders, subfolders included; the other note can be anywhere"`
+	ExcludeFolders []string `json:"exclude_folders,omitempty" jsonschema:"leave out pairs with either note inside these folders, subfolders included"`
+	Offset         int      `json:"offset,omitempty" jsonschema:"pair to start from; use next_offset from the previous page"`
+	Limit          int      `json:"limit,omitempty" jsonschema:"maximum pairs to return (default 10)"`
 }
 
 // SimilarPair is two notes close in meaning, with the section of each that
@@ -60,10 +61,11 @@ func (s *Server) similarPairs(ctx context.Context, _ *mcp.CallToolRequest, in si
 	if err != nil {
 		return nil, nil, err
 	}
+	filter := folderFilter{Folders: in.Folders, ExcludeFolders: in.ExcludeFolders}
 	pairs, status, err := ix.SimilarPairs(ctx, semantic.PairQuery{
 		Kind:    semantic.PairKind(in.Kind),
-		Scope:   scopeKey(in.folderFilter),
-		Include: in.includesPair,
+		Scope:   scopeKey(filter),
+		Include: filter.includesPair,
 		Linked:  linked,
 	})
 	if err != nil {
@@ -108,7 +110,6 @@ func (f folderFilter) includesPair(a, b string) bool {
 	return !inAnyFolder(a, f.ExcludeFolders) && !inAnyFolder(b, f.ExcludeFolders)
 }
 
-// linkedPairs returns every two notes where one links to the other.
 func linkedPairs(v *vault.Vault) (map[semantic.NotePair]bool, error) {
 	resolver, err := resolverFor(v)
 	if err != nil {

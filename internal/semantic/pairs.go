@@ -90,7 +90,6 @@ func noteSpans(entries []entry) []noteSpan {
 	return spans
 }
 
-// scoredPair is two notes and the entries that stand for them.
 type scoredPair struct {
 	notes NotePair
 	a, b  int
@@ -173,19 +172,16 @@ func scanPairs(ctx context.Context, entries []entry, q PairQuery) ([]Pair, error
 		}
 	}
 
+	byPath := make(map[string]noteSpan, len(spans))
+	for _, s := range spans {
+		byPath[s.path] = s
+	}
 	found := best.pairs
-	if q.Kind == PairLinks {
-		for i, p := range found {
-			found[i].score = dot(vecs[p.a], vecs[p.b])
-		}
-	} else {
-		byPath := make(map[string]noteSpan, len(spans))
-		for _, s := range spans {
-			byPath[s.path] = s
-		}
-		for i, p := range found {
-			sections := closestSections(vecs, byPath[p.notes.A], byPath[p.notes.B])
-			found[i].a, found[i].b = sections.a, sections.b
+	for i, p := range found {
+		sections := closestSections(vecs, byPath[p.notes.A], byPath[p.notes.B])
+		found[i].a, found[i].b = sections.a, sections.b
+		if q.Kind == PairLinks {
+			found[i].score = sections.score
 		}
 	}
 	slices.SortFunc(found, byCloseness)
