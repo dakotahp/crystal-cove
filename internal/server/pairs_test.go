@@ -20,7 +20,8 @@ import (
 )
 
 const (
-	tripText    = "ferry tickets harbor hotel museum passport luggage train station map breakfast sunset beach market bridge castle"
+	tripText = "ferry tickets harbor hotel museum passport luggage train station map breakfast sunset beach market bridge castle " +
+		"garden cathedral square bakery tram island lighthouse picnic river valley hiking trail village festival concert theater gallery library cafe terrace fountain monument palace tower"
 	packingText = "passport luggage tickets map socks charger raincoat toothbrush"
 	tripDraft   = "Archive/Trip draft.md"
 )

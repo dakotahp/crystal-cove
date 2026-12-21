@@ -8,8 +8,11 @@ import (
 )
 
 // copyCloseness is the closeness of two whole notes above which they count
-// as copies of one another.
-const copyCloseness = 0.92
+// as copies of one another. In the one vault it was measured on, all 40 pairs
+// above it shared most of their text, and none of the 31 pairs within 0.02
+// below it did: those were notes of one kind, such as daily notes. An edited
+// version can score less, and then counts as a pair to link.
+const copyCloseness = 0.98
 
 const (
 	// maxPairs is how many pairs a list holds. Closeness says little past

@@ -16,9 +16,11 @@ const (
 		"that no link connects in either direction, closest first, as ideas for new links. kind copies lists notes " +
 		"that say nearly the same thing, as candidates to merge; linked marks copies that already link to each " +
 		"other. Each pair shows the section of each note that matched, as a heading path for get_section and an " +
-		"excerpt. The list always holds the nearest pairs, so judge each by its excerpts, and read both notes " +
+		"excerpt. links always lists the nearest pairs, even when nothing is truly close, so judge each by its excerpts, and read both notes " +
 		"before you merge or delete one. With folders, at least one note of the pair is inside them; with " +
-		"exclude_folders, neither is. Each kind stops at 200 pairs. The first call after a change scans the vault " +
+		"exclude_folders, neither is. Notes of one kind, such as daily notes or an imported reference set, are close " +
+		"to each other and can fill the list of links, so leave their folders out with exclude_folders. An edited " +
+		"version of a note can be listed under links instead of copies. Each kind stops at 200 pairs. The first call after a change scans the vault " +
 		"and can take several seconds or more. Results come in pages: pass next_offset as offset. For notes close " +
 		"to one note, use related_notes."
 )

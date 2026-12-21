@@ -269,20 +269,33 @@ They are separate lists because copies are always the closest pairs. In one
 list, a few groups of copies would push out every link idea.
 
 Each pair shows the section of each note that matched, with an excerpt. There
-is no score, for the same reason as in `search_notes`. A list always holds the
+is no score, for the same reason as in `search_notes`. `links` always holds the
 nearest pairs, even when nothing is truly close, so judge each pair by its
 excerpts. Each list stops at 200 pairs.
 
-**Folders.** With `folders`, at least one note of the pair must be inside, so
-a project folder can find links into the rest of the vault. With
-`exclude_folders`, neither note may be inside.
+**What counts as a copy.** Two whole notes must be at least 0.98 close. This
+was measured on one vault of 2,300 notes. All 40 pairs above 0.98 shared at
+least 80% of their text, and none of the 31 pairs from 0.96 to 0.98 did. A
+lower cutoff filled the list with daily notes and book chapters. The cost is
+that an edited version of a note can fall below the cutoff, and then it is
+near the top of `links` instead. Other vaults may differ.
+
+**Folders.** Notes of one kind, such as daily notes or an imported reference
+set, are close to each other and can fill the top of `links`. Leave their
+folders out with `exclude_folders`. A limit on pairs per note did not help on
+the test vault, because many different notes were involved.
+
+With `folders`, at least one note of the pair must be inside, so a project
+folder can find links into the rest of the vault. With `exclude_folders`,
+neither note may be inside.
 
 **Cost.** Every filter runs during the scan, so filtered pairs never take a
 place in the list. The first call scans all pairs. For 10,000 sections, that
 took 4 to 7 seconds for `links` on one core of an Apple M1 Max. `copies` took
 under a second with four sections per note, and 9 seconds when every note had
-only one. A small server takes longer. The list is kept in memory for 30 minutes after its last use, so
-later pages and repeat calls are quick. An edited note, a new link or another
+only one. A small server takes longer.
+
+The list is kept in memory for 30 minutes after its last use, so later pages and repeat calls are quick. An edited note, a new link or another
 folder filter starts a new scan. Links are read from the notes on every call,
 so a new link counts at once. Links in a note whose frontmatter does not parse
 are not seen, as in `related_notes`.

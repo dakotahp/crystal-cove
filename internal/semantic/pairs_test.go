@@ -129,6 +129,16 @@ func TestCopiesAndLinksDoNotOverlap(t *testing.T) {
 	}
 }
 
+func TestRelatedNotesAreNotCopies(t *testing.T) {
+	entries := []entry{section("June.md", "Log", at(0)), section("May.md", "Log", at(15))}
+	if got := scan(t, entries, PairQuery{Kind: PairCopies}); len(got) != 0 {
+		t.Errorf("copies = %q, want none", names(got))
+	}
+	if got := scan(t, entries, PairQuery{Kind: PairLinks}); len(got) != 1 {
+		t.Errorf("links = %q, want the pair", names(got))
+	}
+}
+
 func TestPairFiltersRunBeforeTheCap(t *testing.T) {
 	var entries []entry
 	linked := map[NotePair]bool{}
