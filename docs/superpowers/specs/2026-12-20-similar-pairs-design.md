@@ -1,6 +1,6 @@
 # similar_pairs design
 
-Issue: #117. Status: waiting for approval.
+Issue: #117. Status: approved by the owner on 2026-12-20.
 Items marked **(call)** are the author's proposals, not decisions the owner made.
 
 ## Intent
@@ -65,6 +65,8 @@ gives the `stillBuilding` error.
   Ranked by the closest section pair.
 - Ties go by path order. Each list holds at most 200 pairs. Every filter runs
   before that cap.
+- One exception **(call)**: a note deleted since the last index refresh is left
+  out after the cap, so an agent that just merged a copy does not see it again.
 - **The copy threshold is not settled.** `nearCopy` (0.92) was measured in
   `startWith`, which adds up only a note's sections inside one topic, not the
   whole note. Start from 0.92, and set the final value from real pairs before
