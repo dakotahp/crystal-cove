@@ -43,28 +43,8 @@ const evalTop = 5
 //
 //	CRYSTAL_COVE_EVAL=queries.json go test ./internal/semantic -run TestEval -v -timeout 2h
 func TestEval(t *testing.T) {
-	name := os.Getenv("CRYSTAL_COVE_EVAL")
-	if name == "" {
-		t.Skip("set CRYSTAL_COVE_EVAL to an eval file to run")
-	}
-	raw, err := os.ReadFile(name) // #nosec G304 -- a path the person running the test chose
-	if err != nil {
-		t.Fatal(err)
-	}
-	var file evalFile
-	if err := json.Unmarshal(raw, &file); err != nil {
-		t.Fatal(err)
-	}
-	store := file.Store
-	if store == "" {
-		store = t.TempDir() + "/eval.gob"
-	}
-	ix := NewIndex(vault.New("eval", file.Vault), NewClient(file.Embedder), store, quietLog())
+	file, ix := loadEval(t)
 	ctx := context.Background()
-	ix.load()
-	if err := ix.Refresh(ctx); err != nil {
-		t.Fatal(err)
-	}
 
 	var meaningTop, hybridTop, labelled, sectionTop, sectionLabelled int
 	var meaningRR, hybridRR float64
@@ -146,6 +126,34 @@ func TestEval(t *testing.T) {
 	if sectionLabelled > 0 {
 		t.Logf("expected section in hybrid top %d: %d/%d", evalTop, sectionTop, sectionLabelled)
 	}
+}
+
+// loadEval reads the eval file CRYSTAL_COVE_EVAL names and indexes its
+// vault, or skips the test when it is not set.
+func loadEval(t *testing.T) (evalFile, *Index) {
+	t.Helper()
+	name := os.Getenv("CRYSTAL_COVE_EVAL")
+	if name == "" {
+		t.Skip("set CRYSTAL_COVE_EVAL to an eval file to run")
+	}
+	raw, err := os.ReadFile(name) // #nosec G304 -- a path the person running the test chose
+	if err != nil {
+		t.Fatal(err)
+	}
+	var file evalFile
+	if err := json.Unmarshal(raw, &file); err != nil {
+		t.Fatal(err)
+	}
+	store := file.Store
+	if store == "" {
+		store = t.TempDir() + "/eval.gob"
+	}
+	ix := NewIndex(vault.New("eval", file.Vault), NewClient(file.Embedder), store, quietLog())
+	ix.load()
+	if err := ix.Refresh(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	return file, ix
 }
 
 // firstRank is the 1-based place of the first expected note, or 0.
