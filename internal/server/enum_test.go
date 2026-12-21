@@ -8,12 +8,17 @@ import (
 )
 
 func TestChoiceParametersAdvertiseTheirValues(t *testing.T) {
-	s := newTestServer(t)
-	want := map[string]map[string][]string{
+	semantic, _ := newSemanticServer(t)
+	checkChoices(t, semantic, map[string]map[string][]string{"similar_pairs": {"kind": {"links", "copies"}}})
+	checkChoices(t, newTestServer(t), map[string]map[string][]string{
 		"grep_notes":   {"mode": {"auto", "words", "phrase", "regex"}, "output": {"lines", "files"}},
 		"list_notes":   {"order": {"asc", "desc"}},
 		"edit_section": {"mode": {"append", "prepend", "replace"}},
-	}
+	})
+}
+
+func checkChoices(t *testing.T, s *Server, want map[string]map[string][]string) {
+	t.Helper()
 	for _, tool := range listedTools(t, s) {
 		params, ok := want[tool.Name]
 		if !ok {

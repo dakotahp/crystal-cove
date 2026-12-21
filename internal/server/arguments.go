@@ -9,6 +9,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/dakotahp/crystal-cove/internal/search"
+	"github.com/dakotahp/crystal-cove/internal/semantic"
 	"github.com/dakotahp/crystal-cove/internal/vault"
 )
 
@@ -39,8 +40,9 @@ var toolChoices = map[string]map[string][]string{
 		"mode":   {"auto", string(search.ModeWords), string(search.ModePhrase), string(search.ModeRegex)},
 		"output": {outputLines, outputFiles},
 	},
-	"list_notes":   {"order": {"asc", "desc"}},
-	"edit_section": {"mode": {string(vault.SectionAppend), string(vault.SectionPrepend), string(vault.SectionReplace)}},
+	"list_notes":    {"order": {"asc", "desc"}},
+	"edit_section":  {"mode": {string(vault.SectionAppend), string(vault.SectionPrepend), string(vault.SectionReplace)}},
+	"similar_pairs": {"kind": {string(semantic.PairLinks), string(semantic.PairCopies)}},
 }
 
 func describeParams[In any]() string {

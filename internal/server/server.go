@@ -226,7 +226,8 @@ func (s *Server) MCPServer() *mcp.Server {
 		Description: "List notes that no other note links to, as Obsidian's orphans do, with how many files each " +
 			"links to. unlinked keeps only notes that link to nothing either; dead_ends lists every note that " +
 			"links to nothing. Links resolve as in unresolved_links, and a note linking to itself does not count. " +
-			"folders and exclude_folders choose which notes are reported; links from every note still count. Example: {\"folders\": [\"Projects\"], \"unlinked\": true}.",
+			"folders and exclude_folders choose which notes are reported; links from every note still count. Example: {\"folders\": [\"Projects\"], \"unlinked\": true}." +
+			s.semanticHint(orphansSemanticHint),
 	}, s.orphans)
 
 	addTool(srv, params, &mcp.Tool{

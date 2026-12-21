@@ -73,6 +73,8 @@ func (s *Server) addSemanticTools(srv *mcp.Server, params map[string]string) {
 			"exclude_folders limit which notes are returned. Results come in pages: pass next_offset as offset.",
 	}, s.relatedNotes)
 
+	addTool(srv, params, &mcp.Tool{Name: "similar_pairs", Description: similarPairsDescription}, s.similarPairs)
+
 	addTool(srv, params, &mcp.Tool{Name: "topic_map", Description: topicMapDescription}, s.topicMap)
 }
 
