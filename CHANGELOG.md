@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.28.1](https://github.com/dakotahp/crystal-cove/compare/v0.28.0...v0.28.1) (2026-12-22)
+
+
+### Performance Improvements
+
+* **semantic:** sum eight products at a time in dot ([311b3ef](https://github.com/dakotahp/crystal-cove/commit/311b3ef06ba3b98bcee61d05438c4e7feafa8515))
+
 ## [0.28.0](https://github.com/dakotahp/crystal-cove/compare/v0.27.0...v0.28.0) (2026-12-12)
 
 
