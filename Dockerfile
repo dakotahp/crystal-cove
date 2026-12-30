@@ -17,7 +17,7 @@ RUN CGO_ENABLED=0 go build -trimpath \
 # Alpine and apk nodejs rather than a node image.
 # headless/package-lock.json pins the whole dependency tree, and only
 # better-sqlite3, which must compile, runs an install script.
-FROM alpine:3.24 AS headless
+FROM alpine:3.25 AS headless
 RUN apk add --no-cache nodejs npm python3 make g++
 WORKDIR /opt/headless
 COPY headless/package.json headless/package-lock.json ./
@@ -31,7 +31,7 @@ RUN npm ci --omit=dev --ignore-scripts \
 # embedding model when MCP_SEMANTIC_SEARCH is on. scripts/smoke-test.sh
 # opens a sqlite database to confirm the addon loads under this Node, and
 # embeds a sentence to confirm the model loads.
-FROM alpine:3.24
+FROM alpine:3.25
 # Temporary: apk upgrade pulls in Alpine's fix for zlib CVE-2026-85091, which the
 # base image lacks. Remove it once, after `docker pull alpine:3.24`,
 # `docker run --rm alpine:3.24 apk list --installed zlib` shows 1.3.2-r1 or later.
