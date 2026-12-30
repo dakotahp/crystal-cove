@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.28.2](https://github.com/dakotahp/crystal-cove/compare/v0.28.1...v0.28.2) (2026-12-30)
+
+
+### Bug Fixes
+
+* move to Alpine 3.25 and allow the better-sqlite3 install script ([7a14c44](https://github.com/dakotahp/crystal-cove/commit/7a14c440c60fd577a6e94829e47a977e5dff3301))
+
 ## [0.28.1](https://github.com/dakotahp/crystal-cove/compare/v0.28.0...v0.28.1) (2026-12-22)
 
 
