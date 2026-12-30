@@ -16,13 +16,16 @@ RUN CGO_ENABLED=0 go build -trimpath \
 # release it was compiled against, so this stage uses the runtime's own
 # Alpine and apk nodejs rather than a node image.
 # headless/package-lock.json pins the whole dependency tree, and only
-# better-sqlite3, which must compile, runs an install script.
-FROM alpine:3.24 AS headless
+# better-sqlite3, which must compile, runs an install script. npm skips that
+# script and still exits 0 unless allowScripts in headless/package.json names
+# the package, so opening a database here fails the build if the addon is missing.
+FROM alpine:3.25 AS headless
 RUN apk add --no-cache nodejs npm python3 make g++
 WORKDIR /opt/headless
 COPY headless/package.json headless/package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts \
     && npm rebuild better-sqlite3 \
+    && node -e "new (require('better-sqlite3'))(':memory:')" \
     && cd node_modules/better-sqlite3 \
     && rm -rf deps src build/deps build/Release/obj build/Release/obj.target
 
@@ -31,10 +34,11 @@ RUN npm ci --omit=dev --ignore-scripts \
 # embedding model when MCP_SEMANTIC_SEARCH is on. scripts/smoke-test.sh
 # opens a sqlite database to confirm the addon loads under this Node, and
 # embeds a sentence to confirm the model loads.
-FROM alpine:3.24
-# Temporary: apk upgrade pulls in Alpine's fix for zlib CVE-2026-85091, which the
-# base image lacks. Remove it once, after `docker pull alpine:3.24`,
-# `docker run --rm alpine:3.24 apk list --installed zlib` shows 1.3.2-r1 or later.
+FROM alpine:3.25
+# Temporary: apk upgrade pulls in Alpine's fixes for busybox CVE-2026-38753,
+# CVE-2026-124747 and CVE-2026-38755, which the base image lacks. Remove it once,
+# after `docker pull alpine:3.25`, `docker run --rm alpine:3.25 apk list --installed busybox`
+# shows 1.38.0-r13 or later.
 RUN apk upgrade --no-cache \
     && apk add --no-cache nodejs ripgrep tini libstdc++ llama-server \
     && adduser -D -h /home/obsidian obsidian \
